@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderDesk | Training Sandbox</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --ink: #1b2a41;
+    --muted: #5b6b82;
+    --line: #e1e6ee;
+    --accent: #0f766e;
+    --accent-dark: #0b5a54;
+    --accent-soft: #d7f3ef;
+    --warn-bg: #fff4d6;
+    --warn-ink: #7a5200;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 12px 28px; position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 9px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px; letter-spacing: .5px;
+  }
+  .brand-name { font-weight: 700; font-size: 20px; }
+  .company { color: var(--muted); font-size: 14px; padding-left: 12px; border-left: 1px solid var(--line); }
+  .top-right { display: flex; align-items: center; gap: 12px; }
+  .sandbox {
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #f3d98b;
+    font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 999px;
+  }
+
+  /* Layout */
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 28px 60px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  .sub { margin: 4px 0 0; color: var(--muted); }
+  .head-actions { display: flex; align-items: center; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid .card { margin-bottom: 0; }
+  .grid { margin-bottom: 18px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } main { padding: 20px 16px 50px; } .topbar { padding: 12px 16px; } }
+
+  /* Buttons */
+  .btn {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border: 1px solid #c8d0dc; background: #fff; color: var(--ink);
+    padding: 9px 16px; border-radius: 9px;
+  }
+  .btn:hover { background: #f1f4f8; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn.small { padding: 6px 12px; font-size: 14px; }
+  .btn:focus-visible, .link:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid #7cc9c1; outline-offset: 1px;
+  }
+  .link { font: inherit; background: none; border: none; color: var(--accent-dark); cursor: pointer; padding: 0; font-weight: 600; }
+  .link:hover { text-decoration: underline; }
+  .crumbs { margin-bottom: 14px; }
+
+  /* Search and chips */
+  .search { display: block; margin-bottom: 14px; }
+  .search .label-text { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  input[type="search"], input[type="date"], select, textarea {
+    font: inherit; color: var(--ink); width: 100%;
+    padding: 10px 12px; border: 1px solid #c8d0dc; border-radius: 9px; background: #fff;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip {
+    font: inherit; font-size: 14px; cursor: pointer; background: #fff; color: var(--ink);
+    border: 1px solid #c8d0dc; padding: 6px 12px; border-radius: 999px;
+  }
+  .chip .count { color: var(--muted); margin-left: 4px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip[aria-pressed="true"] .count { color: #cfd8e6; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 10px 12px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+  td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.orders tbody tr { cursor: pointer; }
+  table.orders tbody tr:hover { background: #f7fafc; }
+  .order-no { font-weight: 700; white-space: nowrap; }
+  .account-name { font-weight: 600; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .num { text-align: right; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 0 8px; margin: 0; }
+
+  /* Status badges */
+  .badge { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.processing { background: #e0e9ff; color: #1d3f9e; }
+  .badge.ready-to-ship { background: #ede7ff; color: #5b21b6; }
+  .badge.shipped { background: #d7f3ef; color: #0b5a54; }
+  .badge.delayed { background: #fde4e4; color: #a11a1a; }
+  .badge.delivered { background: #dcf5e3; color: #166534; }
+
+  /* Detail */
+  dl { margin: 0; display: grid; grid-template-columns: 150px 1fr; gap: 10px 14px; }
+  dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  dd { margin: 0; font-weight: 500; }
+  .timeline { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .timeline li { position: relative; padding-top: 22px; font-size: 13px; color: var(--muted); text-align: center; }
+  .timeline li::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #c8d0dc; z-index: 1;
+  }
+  .timeline li::after { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: #e1e6ee; }
+  .timeline li:first-child::after { display: none; }
+  .timeline li.done { color: var(--ink); }
+  .timeline li.done::before { background: var(--accent); border-color: var(--accent); }
+  .timeline li.done::after { background: var(--accent); }
+  .timeline li.current { color: var(--ink); font-weight: 700; }
+  .timeline li.current::before { border-color: var(--accent); background: #fff; }
+  .timeline li.current::after { background: var(--accent); }
+  .timeline li.warn::before { border-color: #c62828; background: #fde4e4; }
+  .timeline li.warn { color: #a11a1a; }
+  .notes { list-style: none; margin: 0; padding: 0; }
+  .notes li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .notes li:last-child { border-bottom: none; padding-bottom: 0; }
+  .notes li:first-child { padding-top: 0; }
+  .note-meta { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+  .note-meta strong { color: var(--ink); }
+  .note-meta .sys { background: #eef1f6; border-radius: 6px; padding: 1px 7px; font-weight: 600; }
+
+  /* Form */
+  .form { max-width: 640px; }
+  .field { margin-bottom: 20px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hint { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  textarea { resize: vertical; min-height: 110px; }
+  .form-actions { display: flex; gap: 12px; }
+  .error { color: #a11a1a; background: #fde4e4; border-radius: 8px; padding: 10px 12px; margin: 16px 0 0; font-weight: 500; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
+    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 10px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">OD</span>
+    <span class="brand-name">OrderDesk</span>
+    <span class="company">Northgate Beverage Imports</span>
+  </div>
+  <div class="top-right">
+    <span class="sandbox">Training sandbox &middot; Fictional data</span>
+    <button class="btn small" id="resetBtn" type="button">Reset demo</button>
+  </div>
+</header>
+
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Config ---------- */
+  var KEY = 'orderdesk-demo-v1';
+  var DEMO_DATE = '2026-12-01'; // The "today" of this fictional world (Tuesday)
+  var STATUSES = ['Processing', 'Ready to ship', 'Shipped', 'Delayed', 'Delivered'];
+  var STEPS = ['Order placed', 'Picked & packed', 'Shipped', 'Delivered'];
+  var STAGE = { 'Processing': 1, 'Ready to ship': 2, 'Shipped': 3, 'Delayed': 1, 'Delivered': 4 };
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  /* ---------- Fictional data ---------- */
+  function seed() {
+    return [
+      {
+        id: 'OD-10488', account: 'Pier 9 Grill', type: 'Restaurant', contact: 'Tom Okafor',
+        phone: '(562) 555-0171', address: '90 Pier Avenue, Long Beach, CA',
+        placed: '2026-11-30', shipDate: '2026-12-03', eta: '2026-12-09', status: 'Processing',
+        items: [{ product: 'Fjord Dry Gin', size: '750 ml', cases: 3 }, { product: 'Maison Verte Rose', size: '750 ml', cases: 4 }],
+        notes: [{ when: '2026-11-30T16:05', by: 'Sales rep', text: 'Order placed by phone.' }]
+      },
+      {
+        id: 'OD-10486', account: 'Copper Door Lounge', type: 'Bar', contact: 'Lena Fischer',
+        phone: '(718) 555-0139', address: '47 Bedford Row, Brooklyn, NY',
+        placed: '2026-11-28', shipDate: '2026-12-02', eta: '2026-12-04', status: 'Ready to ship',
+        items: [{ product: 'Old Mill Bourbon', size: '750 ml', cases: 5 }, { product: 'Casa Alba Tequila Reposado', size: '750 ml', cases: 2 }],
+        notes: [{ when: '2026-11-28T11:20', by: 'Sales rep', text: 'Order placed. Customer wants delivery before the weekend.' },
+                { when: '2026-12-01T08:45', by: 'Warehouse', text: 'Picked and packed. Waiting for carrier pickup on Dec 2.' }]
+      },
+      {
+        id: 'OD-10485', account: 'Sunset Cellars', type: 'Liquor store', contact: 'Ruben Alvarado',
+        phone: '(310) 555-0118', address: '3320 Sunset Boulevard, Los Angeles, CA',
+        placed: '2026-11-29', shipDate: '2026-12-04', eta: '2026-12-08', status: 'Processing',
+        items: [{ product: 'Sol Dorado Rum', size: '750 ml', cases: 8 }, { product: 'Harbor Pale Lager', size: '12 oz, 24-pack', cases: 10 }],
+        notes: [{ when: '2026-11-29T13:30', by: 'Sales rep', text: 'Order placed through the distributor portal.' }]
+      },
+      {
+        id: 'OD-10483', account: 'Blue Heron Wine & Spirits', type: 'Liquor store', contact: 'Anita Desai',
+        phone: '(973) 555-0126', address: '15 Market Street, Newark, NJ',
+        placed: '2026-11-25', shipDate: '2026-11-30', eta: '2026-12-03', status: 'Shipped',
+        items: [{ product: 'Maison Verte Rose', size: '750 ml', cases: 12 }],
+        notes: [{ when: '2026-11-25T10:15', by: 'Sales rep', text: 'Order placed.' },
+                { when: '2026-11-30T14:10', by: 'Warehouse', text: 'Shipped with the regional carrier. Tracking sent to the customer.' }]
+      },
+      {
+        id: 'OD-10482', account: 'Rooftop Lantern Bar', type: 'Bar', contact: 'Marisol Vega',
+        phone: '(305) 555-0142', address: '1200 Harbor Street, Miami, FL',
+        placed: '2026-11-24', shipDate: '2026-11-30', eta: '2026-12-02', status: 'Delayed',
+        items: [{ product: 'Luna Roja Tequila Blanco', size: '750 ml', cases: 6 }, { product: 'Casa Alba Tequila Reposado', size: '750 ml', cases: 2 }],
+        notes: [{ when: '2026-11-24T09:40', by: 'Sales rep', text: 'Order placed. Customer has a private event on Friday, Dec 4 and needs the tequila before then.' },
+                { when: '2026-11-30T09:12', by: 'Warehouse', text: 'Order is on hold. Pallet re-count in progress, so it has not shipped yet.' },
+                { when: '2026-11-30T15:40', by: 'Warehouse', text: 'Re-count complete. Order ships Wednesday, Dec 2 in the morning. Carrier delivery to Miami: Thursday, Dec 3 by 2 PM.' }]
+      },
+      {
+        id: 'OD-10480', account: 'Alder & Oak Kitchen', type: 'Restaurant', contact: 'Jonah Pruitt',
+        phone: '(212) 555-0184', address: '310 West 18th Street, New York, NY',
+        placed: '2026-11-20', shipDate: '2026-11-24', eta: '2026-11-27', status: 'Delivered',
+        items: [{ product: 'Old Mill Bourbon', size: '750 ml', cases: 4 }],
+        notes: [{ when: '2026-11-27T12:05', by: 'System', text: 'Delivered. Signed by J. Pruitt.' }]
+      },
+      {
+        id: 'OD-10479', account: 'The Lantern Cafe', type: 'Restaurant', contact: 'Gwen Marlowe',
+        phone: '(407) 555-0163', address: '88 Orange Court, Orlando, FL',
+        placed: '2026-11-19', shipDate: '2026-11-23', eta: '2026-11-26', status: 'Delivered',
+        items: [{ product: 'Harbor Pale Lager', size: '12 oz, 24-pack', cases: 6 }],
+        notes: [{ when: '2026-11-26T10:50', by: 'System', text: 'Delivered. Signed by G. Marlowe.' }]
+      },
+      {
+        id: 'OD-10477', account: 'Harbor Street Tavern', type: 'Bar', contact: 'Paulo Reyes',
+        phone: '(305) 555-0109', address: '640 Harbor Street, Miami, FL',
+        placed: '2026-11-18', shipDate: '2026-11-21', eta: '2026-11-24', status: 'Delivered',
+        items: [{ product: 'Sol Dorado Rum', size: '750 ml', cases: 3 }, { product: 'Fjord Dry Gin', size: '750 ml', cases: 2 }],
+        notes: [{ when: '2026-11-24T15:20', by: 'System', text: 'Delivered. Signed by P. Reyes.' }]
+      },
+      {
+        id: 'OD-10474', account: "Bellamy's Bottle Shop", type: 'Liquor store', contact: 'Chloe Bennett',
+        phone: '(201) 555-0152', address: '22 Grove Street, Jersey City, NJ',
+        placed: '2026-11-22', shipDate: '2026-11-27', eta: '2026-12-01', status: 'Delayed',
+        items: [{ product: 'Fjord Dry Gin', size: '750 ml', cases: 6 }, { product: 'Luna Roja Tequila Blanco', size: '750 ml', cases: 4 }],
+        notes: [{ when: '2026-11-22T14:00', by: 'Sales rep', text: 'Order placed.' },
+                { when: '2026-11-30T11:30', by: 'Warehouse', text: 'Packed but the carrier missed pickup. Rescheduled for Dec 3. New ETA to be confirmed with the customer.' }]
+      },
+      {
+        id: 'OD-10471', account: 'Velvet Room', type: 'Bar', contact: 'Sasha Ivanov',
+        phone: '(619) 555-0197', address: '501 Fifth Avenue, San Diego, CA',
+        placed: '2026-11-14', shipDate: '2026-11-18', eta: '2026-11-21', status: 'Delivered',
+        items: [{ product: 'Casa Alba Tequila Reposado', size: '750 ml', cases: 5 }],
+        notes: [{ when: '2026-11-21T13:35', by: 'System', text: 'Delivered. Signed by S. Ivanov.' }]
+      }
+    ];
+  }
+
+  /* ---------- State and storage ---------- */
+  var orders = load();
+  var state = { view: 'list', id: null, q: '', status: 'All' };
+
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) { /* storage unavailable: use seed data */ }
+    return seed();
+  }
+  function persist() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(orders)); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- Helpers ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(s) {
+    if (!s) return 'Not set';
+    var p = s.split('-').map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    return DAYS[dt.getDay()] + ', ' + MONTHS[p[1] - 1] + ' ' + p[2] + ', ' + p[0];
+  }
+  function fmtShort(s) {
+    if (!s) return '-';
+    var p = s.split('-').map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    return DAYS[dt.getDay()] + ' ' + MONTHS[p[1] - 1] + ' ' + p[2];
+  }
+  function fmtStamp(s) {
+    var dt = new Date(s);
+    var h = dt.getHours(), m = dt.getMinutes();
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return MONTHS[dt.getMonth()] + ' ' + dt.getDate() + ', ' + h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+  function nowStamp() {
+    var n = new Date();
+    var hh = String(n.getHours()).padStart(2, '0');
+    var mm = String(n.getMinutes()).padStart(2, '0');
+    return DEMO_DATE + 'T' + hh + ':' + mm;
+  }
+  function badge(status) {
+    return '<span class="badge ' + status.toLowerCase().replace(/\s+/g, '-') + '">' + esc(status) + '</span>';
+  }
+  function totalCases(o) {
+    return o.items.reduce(function (a, i) { return a + i.cases; }, 0);
+  }
+  function findOrder(id) {
+    for (var i = 0; i < orders.length; i++) if (orders[i].id === id) return orders[i];
+    return null;
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  var app = document.getElementById('app');
+
+  function go(view, id) {
+    state.view = view;
+    state.id = id || null;
+    render();
+    window.scrollTo(0, 0);
+  }
+  function render() {
+    if (state.view === 'detail' && findOrder(state.id)) renderDetail();
+    else if (state.view === 'edit' && findOrder(state.id)) renderEdit();
+    else { state.view = 'list'; renderList(); }
+  }
+
+  /* ---------- View: order list ---------- */
+  function renderList() {
+    app.innerHTML =
+      '<div class="page-head"><div>' +
+        '<h1>Orders</h1>' +
+        '<p class="sub">Today is ' + fmtDate(DEMO_DATE) + ' (demo date). Search for an order, then open it to see the details.</p>' +
+      '</div></div>' +
+      '<section class="card" aria-label="Order list">' +
+        '<label class="search"><span class="label-text">Search orders</span>' +
+          '<input id="q" type="search" placeholder="Search by order number, account, contact or city" autocomplete="off" value="' + esc(state.q) + '">' +
+        '</label>' +
+        '<div class="chips" id="chips" role="group" aria-label="Filter by status"></div>' +
+        '<div class="table-wrap"><table class="orders">' +
+          '<thead><tr><th>Order #</th><th>Account</th><th>Type</th><th class="num">Cases</th><th>Est. delivery</th><th>Status</th><th><span class="sr">Action</span></th></tr></thead>' +
+          '<tbody id="rows"></tbody>' +
+        '</table></div>' +
+        '<p class="empty" id="empty" hidden>No orders match your search.</p>' +
+      '</section>';
+    updateChips();
+    updateRows();
+  }
+
+  function updateChips() {
+    var names = ['All'].concat(STATUSES);
+    var html = names.map(function (n) {
+      var count = n === 'All' ? orders.length : orders.filter(function (o) { return o.status === n; }).length;
+      return '<button type="button" class="chip" data-status="' + esc(n) + '" aria-pressed="' + (state.status === n) + '">' +
+             esc(n) + '<span class="count">' + count + '</span></button>';
+    }).join('');
+    document.getElementById('chips').innerHTML = html;
+  }
+
+  function matches(o) {
+    if (state.status !== 'All' && o.status !== state.status) return false;
+    var q = state.q.trim().toLowerCase();
+    if (!q) return true;
+    var hay = (o.id + ' ' + o.account + ' ' + o.contact + ' ' + o.address + ' ' + o.type).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function updateRows() {
+    var list = orders.filter(matches);
+    var rows = list.map(function (o) {
+      return '<tr data-id="' + esc(o.id) + '">' +
+        '<td class="order-no">' + esc(o.id) + '</td>' +
+        '<td><div class="account-name">' + esc(o.account) + '</div><div class="muted">' + esc(o.contact) + '</div></td>' +
+        '<td>' + esc(o.type) + '</td>' +
+        '<td class="num">' + totalCases(o) + '</td>' +
+        '<td>' + esc(fmtShort(o.eta)) + '</td>' +
+        '<td>' + badge(o.status) + '</td>' +
+        '<td><button type="button" class="btn small" data-act="open" data-id="' + esc(o.id) + '">View order</button></td>' +
+      '</tr>';
+    }).join('');
+    document.getElementById('rows').innerHTML = rows;
+    document.getElementById('empty').hidden = list.length > 0;
+  }
+
+  /* ---------- View: order detail ---------- */
+  function renderDetail() {
+    var o = findOrder(state.id);
+    var stage = STAGE[o.status];
+    var steps = STEPS.map(function (label, i) {
+      var cls = '';
+      if (i < stage) cls = 'done';
+      else if (i === stage) cls = 'current' + (o.status === 'Delayed' ? ' warn' : '');
+      if (stage === 4) cls = 'done';
+      return '<li class="' + cls + '">' + esc(label) + '</li>';
+    }).join('');
+
+    var items = o.items.map(function (i) {
+      return '<tr><td>' + esc(i.product) + '</td><td>' + esc(i.size) + '</td><td class="num">' + i.cases + '</td></tr>';
+    }).join('');
+
+    var notes = o.notes.slice().reverse().map(function (n) {
+      var who = n.by === 'System' ? '<span class="sys">System</span>' : '<strong>' + esc(n.by) + '</strong>';
+      return '<li><div class="note-meta">' + who + ' &middot; ' + esc(fmtStamp(n.when)) + '</div><div>' + esc(n.text) + '</div></li>';
+    }).join('');
+
+    app.innerHTML =
+      '<nav class="crumbs"><button type="button" class="link" data-act="back">&larr; All orders</button></nav>' +
+      '<div class="page-head">' +
+        '<div><h1>Order ' + esc(o.id) + '</h1><p class="sub">' + esc(o.account) + '</p></div>' +
+        '<div class="head-actions">' + badge(o.status) + '<button type="button" class="btn primary" data-act="edit">Edit order</button></div>' +
+      '</div>' +
+      '<div class="grid">' +
+        '<section class="card"><h2>Account</h2><dl>' +
+          '<dt>Account</dt><dd>' + esc(o.account) + '</dd>' +
+          '<dt>Type</dt><dd>' + esc(o.type) + '</dd>' +
+          '<dt>Contact</dt><dd>' + esc(o.contact) + '</dd>' +
+          '<dt>Phone</dt><dd>' + esc(o.phone) + '</dd>' +
+          '<dt>Delivery address</dt><dd>' + esc(o.address) + '</dd>' +
+        '</dl></section>' +
+        '<section class="card"><h2>Shipment</h2><dl>' +
+          '<dt>Order placed</dt><dd>' + esc(fmtDate(o.placed)) + '</dd>' +
+          '<dt>Planned ship date</dt><dd>' + esc(fmtDate(o.shipDate)) + '</dd>' +
+          '<dt>Est. delivery</dt><dd>' + esc(fmtDate(o.eta)) + '</dd>' +
+          '<dt>Status</dt><dd>' + badge(o.status) + '</dd>' +
+        '</dl><ol class="timeline" aria-label="Shipment progress">' + steps + '</ol></section>' +
+      '</div>' +
+      '<section class="card"><h2>Items</h2><div class="table-wrap"><table>' +
+        '<thead><tr><th>Product</th><th>Size</th><th class="num">Cases</th></tr></thead>' +
+        '<tbody>' + items + '</tbody>' +
+        '<tfoot><tr><td colspan="2"><strong>Total cases</strong></td><td class="num"><strong>' + totalCases(o) + '</strong></td></tr></tfoot>' +
+      '</table></div></section>' +
+      '<section class="card"><h2>Notes and activity</h2><ul class="notes">' + notes + '</ul></section>';
+  }
+
+  /* ---------- View: edit order ---------- */
+  function renderEdit() {
+    var o = findOrder(state.id);
+    var options = STATUSES.map(function (s) {
+      return '<option value="' + esc(s) + '"' + (s === o.status ? ' selected' : '') + '>' + esc(s) + '</option>';
+    }).join('');
+
+    app.innerHTML =
+      '<nav class="crumbs"><button type="button" class="link" data-act="cancel">&larr; Back to order ' + esc(o.id) + '</button></nav>' +
+      '<div class="page-head"><div><h1>Edit order ' + esc(o.id) + '</h1><p class="sub">' + esc(o.account) + '</p></div></div>' +
+      '<form id="editForm" class="card form" novalidate>' +
+        '<div class="field"><label for="status">Status</label>' +
+          '<select id="status">' + options + '</select></div>' +
+        '<div class="field"><label for="eta">Estimated delivery date</label>' +
+          '<input type="date" id="eta" value="' + esc(o.eta) + '">' +
+          '<p class="hint">Current date on file: ' + esc(fmtDate(o.eta)) + '</p></div>' +
+        '<div class="field"><label for="note">Add a note</label>' +
+          '<textarea id="note" placeholder="Write what the team should know about this order."></textarea>' +
+          '<p class="hint">Notes are visible to the whole team.</p></div>' +
+        '<div class="form-actions">' +
+          '<button type="submit" class="btn primary">Save changes</button>' +
+          '<button type="button" class="btn" data-act="cancel">Cancel</button>' +
+        '</div>' +
+        '<p class="error" id="err" role="alert" hidden></p>' +
+      '</form>';
+  }
+
+  function saveEdit() {
+    var o = findOrder(state.id);
+    var status = document.getElementById('status').value;
+    var eta = document.getElementById('eta').value;
+    var note = document.getElementById('note').value.trim();
+    var err = document.getElementById('err');
+
+    if (!eta) {
+      err.textContent = 'Please choose an estimated delivery date.';
+      err.hidden = false;
+      return;
+    }
+    var statusChanged = status !== o.status;
+    var etaChanged = eta !== o.eta;
+    if (!statusChanged && !etaChanged && !note) {
+      err.textContent = 'Nothing to save. Change the status or the date, or add a note.';
+      err.hidden = false;
+      return;
+    }
+    var when = nowStamp();
+    if (statusChanged) o.notes.push({ when: when, by: 'System', text: 'Status changed: ' + o.status + ' to ' + status + '.' });
+    if (etaChanged) o.notes.push({ when: when, by: 'System', text: 'Estimated delivery changed: ' + fmtDate(o.eta) + ' to ' + fmtDate(eta) + '.' });
+    if (note) o.notes.push({ when: when, by: 'You (Customer Support)', text: note });
+    o.status = status;
+    o.eta = eta;
+    persist();
+    toast('Order ' + o.id + ' updated');
+    go('detail', o.id);
+  }
+
+  /* ---------- Events ---------- */
+  app.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (chip) {
+      state.status = chip.getAttribute('data-status');
+      updateChips();
+      updateRows();
+      return;
+    }
+    var actEl = e.target.closest('[data-act]');
+    if (actEl) {
+      var act = actEl.getAttribute('data-act');
+      if (act === 'open') go('detail', actEl.getAttribute('data-id'));
+      else if (act === 'back') go('list');
+      else if (act === 'edit') go('edit', state.id);
+      else if (act === 'cancel') go('detail', state.id);
+      return;
+    }
+    var row = e.target.closest('tr[data-id]');
+    if (row) go('detail', row.getAttribute('data-id'));
+  });
+
+  app.addEventListener('input', function (e) {
+    if (e.target.id === 'q') {
+      state.q = e.target.value;
+      updateRows();
+    }
+  });
+
+  app.addEventListener('submit', function (e) {
+    if (e.target.id === 'editForm') {
+      e.preventDefault();
+      saveEdit();
+    }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    orders = seed();
+    persist();
+    state.q = '';
+    state.status = 'All';
+    go('list');
+    toast('Demo data has been reset');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
